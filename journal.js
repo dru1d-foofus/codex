@@ -102,12 +102,60 @@ function authorsOf(e) {
   return e.authors || [content.escapeText(profile?.name||'')];
 }
 
+function publicEntryURL(entry) {
+  const canonical=document.querySelector('link[rel="canonical"]');
+  if(pageSlug===entry.slug && canonical)return canonical.href;
+  const site='https://codex.dru1d.ninja/';
+  if(postPaths.has(entry.slug))return site+postPaths.get(entry.slug);
+  // Raw editor previews lack the generated path map. Use the original
+  // bookmark for unusual slugs whose published directory is a hash.
+  const folder={Post:'posts',Talk:'talks',Project:'projects'}[entry.type];
+  if(folder && /^[a-z0-9][a-z0-9-]{0,94}$/.test(entry.slug) && !/^(?:con|prn|aux|nul|com\d|lpt\d)$/.test(entry.slug)){
+    return site+folder+'/'+entry.slug+'/';
+  }
+  return site+'#entry/'+encodeURIComponent(entry.slug);
+}
+
+function enableCopyLink(entry) {
+  const button=main.querySelector('.copy-link');
+  if(!button)return;
+  const label=button.querySelector('span');
+  const manual=main.querySelector('.manual-link');
+  const field=manual.querySelector('input');
+  const url=publicEntryURL(entry);
+  let timer;
+  button.onclick=async()=>{
+    clearTimeout(timer);
+    try{
+      await navigator.clipboard.writeText(url);
+      manual.hidden=true;
+      label.textContent='Copied!';
+      clearTimeout(timer);
+      timer=setTimeout(()=>{label.textContent='Copy link';},2000);
+    }catch{
+      if(!button.isConnected)return;
+      label.textContent='Copy link';
+      field.value=url;
+      manual.hidden=false;
+      field.focus();
+      field.select();
+    }
+  };
+}
+
 function article(e) {
   const group = e.type === 'Post' ? posts : otherEntries;
   const next = group.length > 1 ? group[(group.indexOf(e) + 1) % group.length] : null;
   const authors = authorsOf(e);
   return `<article class="reading">
-    <div class="label">${content.escapeText(e.type)} <i></i> ${dateOf(e)}</div>
+    <div class="entry-meta">
+      <div class="label">${content.escapeText(e.type)} <i></i> ${dateOf(e)}</div>
+      <button class="copy-link" type="button">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        <span aria-live="polite" aria-atomic="true">Copy link</span>
+      </button>
+    </div>
+    <label class="manual-link" hidden>Copy this link manually<input type="text" readonly></label>
     <h1>${e.fullTitle || e.title}</h1>
     <p class="byline">${authors.join(' <i></i> ')}${authors.length === 1 && profile?.handle && authors[0] === content.escapeText(profile.name) ? ' <i></i> '+content.escapeText(profile.handle) : ''}</p>
     <div class="prose">
@@ -212,6 +260,7 @@ function render() {
     else a.removeAttribute('aria-current');
   });
   main.innerHTML = entry ? article(entry) : active === 'about' ? about() : active === 'archive' ? archive(history.state?.filter) : journal();
+  if(entry)enableCopyLink(entry);
   const postBody=main.querySelector('.reading .prose > .original, .about .biography');
   if(postBody){
     codeBlocks.renderPublished(postBody);
@@ -346,6 +395,7 @@ document.querySelector('#shell').addEventListener('submit', e => {
   }
 });
 document.addEventListener('keydown', event => {
+  if(event.target.closest?.('.manual-link'))return;
   if (viewer.open || dialog.open || terminal.open || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
   const page = {'1':'journal','2':'archive','3':'about'}[event.key];
   if (page) navigate(page);
