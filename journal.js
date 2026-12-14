@@ -1,0 +1,342 @@
+const main = document.querySelector('main');
+const profile=typeof siteProfile==='undefined'?null:siteProfile;
+if(profile)document.getElementById('site-footer').innerHTML=content.footer(profile);
+const dialog = document.querySelector('#search-dialog');
+const query = document.querySelector('#query');
+const arrow = '<svg viewBox="0 0 30 16" aria-hidden="true"><path d="M1 8h27m-7-6 7 6-7 6"/></svg>';
+const quill = '<svg class="quill" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 30 23 9M8 24C7 12 17 4 30 2l-3 9-6 3 4-1q-4 10-17 11Z"/><path d="m13 19 1-7m1 5 5-1"/></svg>';
+const ornament = '<div class="divider" aria-hidden="true"><span>✦</span></div>';
+const byDate = new Intl.DateTimeFormat('en-US', {dateStyle:'long', timeZone:'UTC'});
+const byMonth = new Intl.DateTimeFormat('en-US', {month:'long', year:'numeric', timeZone:'UTC'});
+
+function dateOf(entry) {
+  const formatter = entry.date.length === 7 ? byMonth : byDate;
+  return `<time datetime="${entry.date}">${formatter.format(new Date(entry.date))}</time>`;
+}
+
+function commandPrompt(command) {
+  return `<button type="button" class="prompt" aria-label="Open terminal" title="Open terminal"><span>${content.escapeText(profile?.handle||"reader")}@codex</span><b>:</b><em>~</em>$ ${command}<b class="cursor"></b></button>`;
+}
+
+function card(entry) {
+  return `<a class="card" href="#entry/${encodeURIComponent(entry.slug)}">
+    ${dateOf(entry)}
+    <span class="label">[${content.escapeText(entry.type.toLowerCase())}]</span>
+    <h3>${entry.title}</h3>
+    ${arrow}
+  </a>`;
+}
+
+function prepareEntry(post) {
+  const template = document.createElement('template');
+  template.id = 'post-' + post.slug;
+  template.innerHTML = content.clean(post.html||'');
+  document.body.append(template);
+  return {...post, title:content.escapeText(post.title),
+    fullTitle:post.fullTitle && content.escapeText(post.fullTitle),
+    authors:post.authors?.map(content.escapeText),sources:post.sources||[]};
+}
+const newestFirst=(a,b)=>b.date.localeCompare(a.date);
+const posts=blogPosts.map(prepareEntry).sort(newestFirst);
+const otherEntries=works.map(prepareEntry).sort(newestFirst);
+const entries=[...posts,...otherEntries].sort(newestFirst);
+const postTemplate = e => document.getElementById('post-' + e.slug);
+
+function journal() {
+  if(!posts.length)return archive();
+  const e = posts[0];
+  const body = postTemplate(e).content;
+  const introduction = content.escapeText((body.querySelector('p') || body).textContent.trim().slice(0,240));
+  return `<article class="feature">
+    <div class="feature-copy">
+      ${commandPrompt('cat latest.md')}
+      <h1><a href="#entry/${encodeURIComponent(e.slug)}">${e.title}</a></h1>
+      <div class="meta">${dateOf(e)}<i></i><a href="#about">${authorsOf(e).join(' &amp; ')}</a><i></i>${content.escapeText(e.type)}</div>
+      <p>${introduction}</p>
+      <a class="cta" href="#entry/${encodeURIComponent(e.slug)}">${e.excerpt ? 'Publication details' : 'Read post'} ${arrow}</a>
+    </div>
+    <div class="ascii">${scribe()}</div>
+  </article>
+  ${ornament}
+  ${posts.length > 1 ? `<section><h2>Earlier posts</h2><div class="cards">${posts.slice(1).map(card).join('')}</div></section>` : ''}
+  <section aria-labelledby="recent">
+    <div class="heading"><h2 id="recent">${otherEntries.some(e=>!['Project','Talk'].includes(e.type))?'More entries':'Projects &amp; Talks'}</h2><a class="more" href="#archive">view archive ${arrow}</a></div>
+    <div class="cards">${otherEntries.map(card).join('')}</div>
+  </section>`;
+}
+
+function archive(selected = '') {
+  const types = [...new Set(['','Post','Project','Talk',...otherEntries.map(e=>e.type)])];
+  if(!types.includes(selected))selected='';
+  const filterLabel=type=>['Post','Project','Talk'].includes(type)?type+'s':type||'All entries';
+  const shown = entries.filter(e => selected === '' || e.type === selected);
+  return `<section class="archive">
+    <h1>Archive</h1>
+    <div class="filters" role="group" aria-label="Filter by type">${types.map(type =>
+      `<button data-type="${content.escapeText(type)}" aria-pressed="${type === selected}">${content.escapeText(filterLabel(type))}</button>`).join('')}
+    </div>
+    <div class="cards" aria-live="polite">${shown.map(card).join('')}</div>
+  </section>`;
+}
+
+function about() {
+  if(!profile)return '<h1>About</h1><p>Could not load profile.js. Check the journal folder or restart the local editor.</p>';
+  return content.aboutPage(profile,commandPrompt('whoami'),'<a class="cta" href="#archive">Archive '+arrow+'</a>');
+}
+
+function authorsOf(e) {
+  return e.authors || [content.escapeText(profile?.name||'')];
+}
+
+function article(e) {
+  const group = e.type === 'Post' ? posts : otherEntries;
+  const next = group.length > 1 ? group[(group.indexOf(e) + 1) % group.length] : null;
+  const authors = authorsOf(e);
+  return `<article class="reading">
+    <div class="label">${content.escapeText(e.type)} <i></i> ${dateOf(e)}</div>
+    <h1>${e.fullTitle || e.title}</h1>
+    <p class="byline">${authors.join(' <i></i> ')}${authors.length === 1 && profile?.handle && authors[0] === content.escapeText(profile.name) ? ' <i></i> '+content.escapeText(profile.handle) : ''}</p>
+    <div class="prose">
+      ${e.venue ? `<div class="label rubric">${quill}${content.escapeText(e.venue)}</div>` : ''}
+      ${e.detail ? `<p class="detail">${content.escapeText(e.detail)}</p>` : ''}
+      ${e.html ? `<div class="original">${postTemplate(e).innerHTML}</div>` : ''}
+      ${e.sources.length ? `<div class="source">
+        ${e.sources.filter(([,url])=>content.safeLink.test(url)).map(([name,url]) => `<a href="${content.escapeText(url)}">${content.escapeText(name)} ↗</a>`).join('')}
+      </div>` : ''}
+    </div>
+    ${ornament}
+    <div class="next"><a href="#archive">All entries</a>${next ? `<a class="more" href="#entry/${encodeURIComponent(next.slug)}">${next.title} ${arrow}</a>` : '<a href="#journal">Journal</a>'}</div>
+  </article>`;
+}
+
+const viewer=document.getElementById('image-viewer');
+const stage=document.getElementById('image-stage');
+const fullImage=document.getElementById('image-full');
+const zoom=document.getElementById('image-zoom');
+const imageLink=document.getElementById('image-link');
+
+function setImageZoom(actual){
+  viewer.classList.toggle('actual-size',actual);
+  zoom.textContent=actual?'Fit':'100%';
+  zoom.setAttribute('aria-label',actual?'Fit image to screen':'View image at full resolution');
+  stage.scrollTo(0,0);
+}
+
+function showImage(img){
+  const caption=img.closest('figure')?.querySelector('figcaption')?.textContent.trim();
+  const link=img.closest('a[href]')?.getAttribute('href');
+  imageLink.hidden=!link || link.startsWith('#');
+  if(!imageLink.hidden)imageLink.href=link;
+  else imageLink.removeAttribute('href');
+  fullImage.alt=img.alt;
+  document.getElementById('image-caption').textContent=caption||img.alt;
+  document.getElementById('image-size').textContent='';
+  setImageZoom(false);
+  fullImage.src=img.currentSrc||img.src;
+  viewer.showModal();
+}
+
+fullImage.onload=()=>{
+  document.getElementById('image-size').textContent=fullImage.naturalWidth+' × '+fullImage.naturalHeight;
+};
+zoom.onclick=()=>setImageZoom(!viewer.classList.contains('actual-size'));
+fullImage.onclick=event=>{
+  const rect=fullImage.getBoundingClientRect();
+  const x=(event.clientX-rect.left)/rect.width;
+  const y=(event.clientY-rect.top)/rect.height;
+  zoom.click();
+  if(viewer.classList.contains('actual-size')){
+    stage.scrollTo(x*fullImage.width-stage.clientWidth/2,y*fullImage.height-stage.clientHeight/2);
+  }
+};
+document.getElementById('image-close').onclick=()=>viewer.close();
+viewer.addEventListener('click',event=>{
+  if(event.target===viewer||event.target===stage)viewer.close();
+});
+viewer.addEventListener('close',()=>{
+  if(!viewer.open)fullImage.removeAttribute('src');
+});
+
+function enableImageViewer(postBody){
+  for(const img of postBody.querySelectorAll('img[src]')){
+    img.tabIndex=0;
+    img.setAttribute('role','button');
+    img.setAttribute('aria-haspopup','dialog');
+    img.setAttribute('aria-label',img.alt?'Enlarge image — '+img.alt:'Enlarge image');
+    img.addEventListener('click',event=>{
+      if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      event.stopPropagation();
+      showImage(img);
+    });
+    img.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '){
+        event.preventDefault();
+        if(!event.repeat)showImage(img);
+      }
+    });
+  }
+}
+
+function render() {
+  if (dialog.open) dialog.close();
+  if(viewer.open)viewer.close();
+  document.querySelector('#console[open]')?.close();
+  const page = location.hash.slice(1) || 'journal';
+  let slug;
+  if(page.startsWith('entry/')){
+    try{slug=decodeURIComponent(page.slice(6));}catch{slug=page.slice(6);}
+  }
+  const entry = entries.find(e => slug===e.slug);
+  const active = page === 'about' || page === 'archive' ? page : 'journal';
+  document.querySelectorAll('nav a').forEach(a => {
+    if (a.hash === '#' + active) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+  main.innerHTML = entry ? article(entry) : active === 'about' ? about() : active === 'archive' ? archive(history.state?.filter) : journal();
+  const postBody=main.querySelector('.reading .prose > .original, .about .biography');
+  if(postBody){
+    codeBlocks.renderPublished(postBody);
+    enableImageViewer(postBody);
+  }
+  const title = main.querySelector('h1').textContent;
+  document.title = !entry && active === 'journal' ? 'Dru1d’s Codex'+(profile?.name?' — '+profile.name:'') : title + ' — Dru1d’s Codex';
+}
+
+main.addEventListener('click', event => {
+  const anchor=event.target.closest('.original a[href^="#article-"]');
+  if(anchor){
+    event.preventDefault();
+    document.getElementById(anchor.getAttribute('href').slice(1))?.scrollIntoView();
+    return;
+  }
+  const button = event.target.closest('[data-type]');
+  if (!button) return;
+  const selected = button.dataset.type;
+  history.replaceState({filter:selected}, '');
+  main.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b === button));
+  main.querySelector('.cards').innerHTML = entries.filter(e => selected === '' || e.type === selected).map(card).join('');
+});
+
+function search() {
+  const terms = query.value.trim().toLowerCase().split(/\s+/);
+  const matches = entries.filter(e => {
+    const text = [e.title,e.fullTitle,e.detail,e.type,e.date,byMonth.format(new Date(e.date)),
+      e.venue,...authorsOf(e),...e.sources.map(([label]) => label),postTemplate(e)?.content.textContent].join(' ').toLowerCase();
+    return terms.every(t => text.includes(t));
+  });
+  dialog.querySelector('.status').textContent = matches.length ? matches.length + (matches.length === 1 ? ' entry' : ' entries') : 'No entries found. Try a different title, topic or year.';
+  dialog.querySelector('.results').innerHTML = matches.map(e =>
+    `<a href="#entry/${encodeURIComponent(e.slug)}"><div><strong>${e.title}</strong><div class="meta">${content.escapeText(e.type)}<i></i>${dateOf(e)}</div></div>${arrow}</a>`
+  ).join('');
+}
+
+function showSearch() {
+  query.value = '';
+  search();
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  query.focus();
+}
+
+document.querySelector('#search-button').addEventListener('click', showSearch);
+query.addEventListener('input', search);
+query.addEventListener('keydown', event => {
+  if (event.key === 'Enter') dialog.querySelector('.results a')?.click();
+});
+dialog.addEventListener('click', event => {
+  if (event.target === dialog || event.target.closest('#close-search, a')) dialog.close();
+});
+dialog.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    dialog.close();
+  }
+});
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  main.focus();
+  main.scrollIntoView();
+});
+window.addEventListener('hashchange', () => {
+  render();
+  main.focus({preventScroll:true});
+  window.scrollTo(0,0);
+});
+render();
+
+
+// Local commands only. All navigation maps to existing journal links.
+const terminal = document.querySelector('#console');
+const cmd = document.querySelector('#cmd');
+const log = document.querySelector('#history');
+const helpText = 'ls             list entries\ncat <number>   read an entry\ncat latest.md  open latest entry\nsearch <text>  find entries\nwhoami         about me\narchive        open archive\nhome           return to journal\nclear          clear screen\nexit           close terminal';
+function printLine(text) {
+  const line = document.createElement('div');
+  line.textContent = text;
+  log.append(line);
+  log.scrollTop = log.scrollHeight;
+}
+function openTerminal() {
+  if (!log.children.length) {
+    printLine('Dru1d’s Codex / local reader');
+    printLine(helpText);
+  }
+  terminal.showModal();
+  cmd.focus();
+  log.scrollTop = log.scrollHeight;
+}
+document.querySelector('#console-button').onclick = openTerminal;
+main.addEventListener('click', e => {
+  if (e.target.closest('.prompt')) openTerminal();
+});
+document.querySelector('#close-console').onclick = () => terminal.close();
+terminal.addEventListener('click', e => {
+  if (e.target === terminal) terminal.close();
+});
+document.querySelector('#shell').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = cmd.value.trim();
+  const [verb,...args] = text.toLowerCase().split(/\s+/);
+  cmd.value = '';
+  if (!verb) return;
+  printLine('$ ' + text);
+  function go(hash) {
+    terminal.close();
+    location.hash = hash;
+  }
+  switch (verb) {
+    case 'help': return printLine(helpText);
+    case 'ls':
+      return entries.forEach((entry,i) => printLine('['+(i+1)+'] '+entry.title));
+    case 'cat': {
+      const item = args[0] === 'latest.md' ? posts[0] : entries[Number(args[0])-1];
+      return item ? go('entry/' + encodeURIComponent(item.slug)) : printLine('Use ls, then cat followed by an entry number.');
+    }
+    case 'search':
+      terminal.close();
+      showSearch();
+      query.value = args.join(' ');
+      return search();
+    case 'home': return go('journal');
+    case 'archive': return go('archive');
+    case 'whoami':
+    case 'about': return go('about');
+    case 'clear': return log.replaceChildren();
+    case 'exit': return terminal.close();
+    default: printLine('Unknown command. Type help to see the list.');
+  }
+});
+document.addEventListener('keydown', event => {
+  if (viewer.open || dialog.open || terminal.open || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  const page = {'1':'journal','2':'archive','3':'about'}[event.key];
+  if (page) location.hash = page;
+  if (event.key === '~' || event.key === '`' || event.key === '/') {
+    event.preventDefault();
+    if (event.key === '/') showSearch();
+    else openTerminal();
+  }
+});
+
+
+
