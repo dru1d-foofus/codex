@@ -261,6 +261,7 @@ function render() {
   });
   main.innerHTML = entry ? article(entry) : active === 'about' ? about() : active === 'archive' ? archive(history.state?.filter) : journal();
   if(entry)enableCopyLink(entry);
+  if(entry?.type==='Talk')window.addTalkSlides?.(main);
   const postBody=main.querySelector('.reading .prose > .original, .about .biography');
   if(postBody){
     codeBlocks.renderPublished(postBody);
