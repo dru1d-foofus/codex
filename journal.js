@@ -53,16 +53,9 @@ function prepareEntry(post) {
 const newestFirst=(a,b)=>b.date.localeCompare(a.date);
 const posts=blogPosts.map(prepareEntry).sort(newestFirst);
 const otherEntries=works.map(prepareEntry).sort(newestFirst);
+const projectsAndTalks=otherEntries.filter(e=>e.type==='Project'||e.type==='Talk');
 const entries=[...posts,...otherEntries].sort(newestFirst);
 const postTemplate = e => document.getElementById('post-' + e.slug);
-
-function journalSection(id,title,items,archiveLink=false){
-  if(!items.length)return '';
-  return `<section class="journal-section" aria-labelledby="${id}">
-    <div class="heading"><h2 id="${id}">${title}</h2>${archiveLink ? `<a class="more" href="#archive">view archive ${arrow}</a>` : ''}</div>
-    <div class="cards">${items.map(card).join('')}</div>
-  </section>`;
-}
 
 function journal() {
   if(!posts.length)return archive();
@@ -80,8 +73,10 @@ function journal() {
     <div class="ascii">${scribe()}</div>
   </article>
   ${ornament}
-  ${journalSection('earlier','Earlier posts',posts.slice(1))}
-  ${journalSection('recent',otherEntries.some(e=>!['Project','Talk'].includes(e.type))?'More entries':'Projects &amp; Talks',otherEntries,true)}`;
+  <section class="journal-section" aria-labelledby="recent">
+    <div class="heading"><h2 id="recent">Projects &amp; Talks</h2><a class="more" href="#archive">view archive ${arrow}</a></div>
+    <div class="cards">${projectsAndTalks.map(card).join('')}</div>
+  </section>`;
 }
 
 function archive(selected = '') {
