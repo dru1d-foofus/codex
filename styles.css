@@ -298,6 +298,12 @@ dialog::backdrop{background:#060605bc}
 .original .code-listing>pre[data-syntax]{margin:0;border:0;max-width:100%}
 .original .code-listing>pre[data-syntax]::before{content:none}
 .code-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 7px 3px 15px;border-bottom:1px solid #393a28;background:#121813;color:var(--gold);font:13px/1.5 var(--mono);letter-spacing:.04em}
+.code-bar>span{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+.original .code-bar button,.original .diff-bar .code-fullscreen{color:var(--green);background:none;border:0;padding:0 9px}
+.original .code-fullscreen{display:inline-grid;place-items:center;min-width:38px;min-height:38px;flex:none}
+.code-fullscreen svg{width:18px;height:18px}
+.original .code-bar button:is(:hover,:focus-visible){color:#d7f4c8;background:#243322}
+.code-bar button:focus-visible{outline-offset:-2px}
 .copy-code,.copy-link{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:36px;padding:0 9px;color:var(--green);border-radius:3px}
 .copy-code svg,.copy-link svg{width:16px;height:16px}
 .copy-code:is(:hover,:focus-visible),.copy-link:is(:hover,:focus-visible){color:#d7f4c8;background:#243322}
@@ -332,7 +338,7 @@ dialog::backdrop{background:#060605bc}
 .diff-bar{display:flex;align-items:center;justify-content:center;min-height:44px;border-bottom:1px solid #4d4931;background:#141a15;font:13px/1.4 var(--mono);color:var(--gold)}
 .original .diff-bar button{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:0 10px;color:var(--muted);background:none;font:inherit;border:0;border-radius:0}
 .diff-bar .copy-code:first-child{margin-right:auto}
-.diff-bar .copy-code:last-child{margin-left:auto}
+.diff-bar .copy-code:nth-last-child(2){margin-left:auto}
 .original .diff-bar button:is(:hover,:focus-visible){color:var(--ivory);background:#233326}
 .original .diff-bar button[aria-pressed=true]{color:var(--ivory);box-shadow:inset 0 -2px var(--gold)}
 .original .diff-bar .copy-code{color:var(--green)}
@@ -369,4 +375,19 @@ dialog::backdrop{background:#060605bc}
   .diff-row::before{min-width:0;padding:0 .5ch;content:"  "}
   .diff-row.added::before{content:"+ "}
   .diff-row.removed::before{content:"− "}
+}
+@container (max-width:290px){
+  .original .diff-bar button{padding-inline:4px}
+  .diff-bar .copy-code{width:30px}
+  .original .diff-bar .code-fullscreen{min-width:32px;padding-inline:5px}
+}
+/* Keep all toolbar actions above the scrolling code in either fullscreen mode. */
+dialog.code-screen{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;background:#0b110f}
+.original :is(.code-listing,[data-comparison]):is(:fullscreen,.code-screen>*){display:flex;flex-direction:column;width:100%;height:100%;max-width:none;margin:0;border:0;border-radius:0;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.original :is(:fullscreen,.code-screen>*)>:is(.diff-bar,.code-bar){flex:none}
+.original :is(:fullscreen,.code-screen>*)>pre[data-syntax]{flex:1;min-height:0;font-size:16px;overscroll-behavior:contain}
+.original :is(:fullscreen,.code-screen>*)>.diff-split{flex:1;min-height:0;max-height:none;container-type:size;grid-template-rows:minmax(max-content,1fr);overscroll-behavior:contain}
+.original :is(:fullscreen,.code-screen>*) .diff-divider{max-height:100cqh}
+@media(min-width:800px){
+  .original [data-comparison]:is(:fullscreen,.code-screen>*){font-size:16px}
 }

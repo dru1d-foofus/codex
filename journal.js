@@ -396,7 +396,7 @@ document.querySelector('#shell').addEventListener('submit', e => {
   }
 });
 document.addEventListener('keydown', event => {
-  if(event.target.closest?.('.manual-link'))return;
+  if(document.fullscreenElement||event.target.closest?.('.manual-link,.code-screen'))return;
   if (viewer.open || dialog.open || terminal.open || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
   const page = {'1':'journal','2':'archive','3':'about'}[event.key];
   if (page) navigate(page);

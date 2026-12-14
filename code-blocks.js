@@ -89,10 +89,60 @@ const codeBlocks=(()=>{
       const lang=document.createElement('span');
       lang.textContent=pre.dataset.syntax;
       const button=copyButton('Copy '+pre.dataset.syntax+' code to clipboard',text(originals.get(pre)),pre.querySelector('code'));
-      bar.append(lang,button);
+      bar.append(lang,button,fullscreenButton(listing));
       pre.before(listing);
       listing.append(bar,pre);
     }
+  }
+  function fullscreenButton(block){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='code-fullscreen';
+    button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg>';
+    const icon=button.querySelector('path');
+    let overlay,spacer;
+    function update(open){
+      button.title=open?'Exit full screen':'Full screen';
+      button.setAttribute('aria-label',button.title);
+      icon.setAttribute('d',open?'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3':'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
+      if(!open){
+        spacer?.remove();
+        spacer=null;
+      }
+      if(button.isConnected)button.focus({preventScroll:true});
+    }
+    block.onfullscreenchange=()=>update(document.fullscreenElement===block);
+    button.onclick=async()=>{
+      if(overlay){overlay.close();return;}
+      if(document.fullscreenElement===block){await document.exitFullscreen();return;}
+      if(spacer)return;
+      // Keep the article's height stable while the listing is in the top layer.
+      spacer=document.createElement('div');
+      const style=getComputedStyle(block);
+      spacer.style.height=block.offsetHeight+'px';
+      spacer.style.marginBlock=style.marginBlock;
+      block.before(spacer);
+      if(document.fullscreenEnabled && block.requestFullscreen){
+        try{await block.requestFullscreen();return;}catch{/* Use a viewport dialog below. */}
+      }
+      // In browsers without element fullscreen, move the same controls into
+      // a modal so copying, the split position and keyboard focus still work.
+      if(!block.isConnected){update(false);return;}
+      overlay=document.createElement('dialog');
+      overlay.className='code-screen';
+      overlay.setAttribute('aria-label',block.hasAttribute('data-comparison')?'Code comparison':'Code block');
+      block.before(overlay);
+      overlay.append(block);
+      overlay.onclose=()=>{
+        overlay.replaceWith(block);
+        overlay=null;
+        update(false);
+      };
+      overlay.showModal();
+      update(true);
+    };
+    update(false);
+    return button;
   }
   function copyButton(description,value,code){
     const button=document.createElement('button');
@@ -289,7 +339,7 @@ const codeBlocks=(()=>{
       button.onclick=()=>resize(value);
       return button;
     });
-    bar.append(copyButton('Copy before code',sources[0]),...presets,copyButton('Copy after code',sources[1]));
+    bar.append(copyButton('Copy before code',sources[0]),...presets,copyButton('Copy after code',sources[1]),fullscreenButton(block));
     let width;
     function resize(percent){
       width=Math.min(100,Math.max(0,Math.round(percent)));
