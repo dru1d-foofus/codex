@@ -59,5 +59,19 @@ const works = [
         "https://roanokeinfosec.com/2024/01/27/kerberos-101-february-2024/"
       ]
     ]
+  },
+  {
+    "slug": "exploiting-vulnerable-drivers",
+    "title": "Exploiting Vulnerable Drivers",
+    "type": "Talk",
+    "date": "2023-11-30",
+    "venue": "Defense Against the Dark Arts 2023",
+    "detail": "Roanoke-Blacksburg Technology Council (RBTC)",
+    "sources": [
+      [
+        "Presentation slides (PDF)",
+        "https://github.com/dru1d-foofus/PRESENTATIONS/blob/main/RBTC/Defense_Against_the_Dark_Arts_2023/Exploiting_Vulnerable_Drivers-Tyler_Booth.pdf"
+      ]
+    ]
   }
 ];
