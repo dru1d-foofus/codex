@@ -3,6 +3,20 @@ const profile=typeof siteProfile==='undefined'?null:siteProfile;
 if(profile)document.getElementById('site-footer').innerHTML=content.footer(profile);
 const dialog = document.querySelector('#search-dialog');
 const query = document.querySelector('#query');
+// Only the built site has individual HTML pages. Keep file:// and the raw
+// editor preview usable without a build or an HTTP rewrite rule.
+const postPaths = new Map(JSON.parse(document.getElementById('post-paths')?.textContent || '[]'));
+const fileMode = location.protocol === 'file:';
+const pageSlug = document.body.dataset.post;
+if(fileMode && pageSlug)document.querySelector('base').href='../../index.html';
+function entryLink(entry) {
+  if(!fileMode && postPaths.has(entry.slug))return postPaths.get(entry.slug);
+  return (fileMode && pageSlug ? 'index.html' : '')+'#entry/'+encodeURIComponent(entry.slug);
+}
+function navigate(hash) {
+  if(pageSlug)location.assign(new URL((fileMode?'index.html':'')+'#'+hash,document.baseURI));
+  else location.hash=hash;
+}
 const arrow = '<svg viewBox="0 0 30 16" aria-hidden="true"><path d="M1 8h27m-7-6 7 6-7 6"/></svg>';
 const quill = '<svg class="quill" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 30 23 9M8 24C7 12 17 4 30 2l-3 9-6 3 4-1q-4 10-17 11Z"/><path d="m13 19 1-7m1 5 5-1"/></svg>';
 const ornament = '<div class="divider" aria-hidden="true"><span>✦</span></div>';
@@ -19,7 +33,7 @@ function commandPrompt(command) {
 }
 
 function card(entry) {
-  return `<a class="card" href="#entry/${encodeURIComponent(entry.slug)}">
+  return `<a class="card" href="${entryLink(entry)}">
     ${dateOf(entry)}
     <span class="label">[${content.escapeText(entry.type.toLowerCase())}]</span>
     <h3>${entry.title}</h3>
@@ -42,6 +56,14 @@ const otherEntries=works.map(prepareEntry).sort(newestFirst);
 const entries=[...posts,...otherEntries].sort(newestFirst);
 const postTemplate = e => document.getElementById('post-' + e.slug);
 
+function journalSection(id,title,items,archiveLink=false){
+  if(!items.length)return '';
+  return `<section class="journal-section" aria-labelledby="${id}">
+    <div class="heading"><h2 id="${id}">${title}</h2>${archiveLink ? `<a class="more" href="#archive">view archive ${arrow}</a>` : ''}</div>
+    <div class="cards">${items.map(card).join('')}</div>
+  </section>`;
+}
+
 function journal() {
   if(!posts.length)return archive();
   const e = posts[0];
@@ -50,19 +72,16 @@ function journal() {
   return `<article class="feature">
     <div class="feature-copy">
       ${commandPrompt('cat latest.md')}
-      <h1><a href="#entry/${encodeURIComponent(e.slug)}">${e.title}</a></h1>
+      <h1><a href="${entryLink(e)}">${e.title}</a></h1>
       <div class="meta">${dateOf(e)}<i></i><a href="#about">${authorsOf(e).join(' &amp; ')}</a><i></i>${content.escapeText(e.type)}</div>
       <p>${introduction}</p>
-      <a class="cta" href="#entry/${encodeURIComponent(e.slug)}">${e.excerpt ? 'Publication details' : 'Read post'} ${arrow}</a>
+      <a class="cta" href="${entryLink(e)}">${e.excerpt ? 'Publication details' : 'Read post'} ${arrow}</a>
     </div>
     <div class="ascii">${scribe()}</div>
   </article>
   ${ornament}
-  ${posts.length > 1 ? `<section><h2>Earlier posts</h2><div class="cards">${posts.slice(1).map(card).join('')}</div></section>` : ''}
-  <section aria-labelledby="recent">
-    <div class="heading"><h2 id="recent">${otherEntries.some(e=>!['Project','Talk'].includes(e.type))?'More entries':'Projects &amp; Talks'}</h2><a class="more" href="#archive">view archive ${arrow}</a></div>
-    <div class="cards">${otherEntries.map(card).join('')}</div>
-  </section>`;
+  ${journalSection('earlier','Earlier posts',posts.slice(1))}
+  ${journalSection('recent',otherEntries.some(e=>!['Project','Talk'].includes(e.type))?'More entries':'Projects &amp; Talks',otherEntries,true)}`;
 }
 
 function archive(selected = '') {
@@ -105,7 +124,7 @@ function article(e) {
       </div>` : ''}
     </div>
     ${ornament}
-    <div class="next"><a href="#archive">All entries</a>${next ? `<a class="more" href="#entry/${encodeURIComponent(next.slug)}">${next.title} ${arrow}</a>` : '<a href="#journal">Journal</a>'}</div>
+    <div class="next"><a href="#archive">All entries</a>${next ? `<a class="more" href="${entryLink(next)}">${next.title} ${arrow}</a>` : '<a href="#journal">Journal</a>'}</div>
   </article>`;
 }
 
@@ -183,9 +202,13 @@ function render() {
   if(viewer.open)viewer.close();
   document.querySelector('#console[open]')?.close();
   const page = location.hash.slice(1) || 'journal';
-  let slug;
+  let slug=pageSlug;
   if(page.startsWith('entry/')){
     try{slug=decodeURIComponent(page.slice(6));}catch{slug=page.slice(6);}
+    if(!fileMode && postPaths.has(slug)){
+      location.replace(new URL(postPaths.get(slug),document.baseURI));
+      return;
+    }
   }
   const entry = entries.find(e => slug===e.slug);
   const active = page === 'about' || page === 'archive' ? page : 'journal';
@@ -227,7 +250,7 @@ function search() {
   });
   dialog.querySelector('.status').textContent = matches.length ? matches.length + (matches.length === 1 ? ' entry' : ' entries') : 'No entries found. Try a different title, topic or year.';
   dialog.querySelector('.results').innerHTML = matches.map(e =>
-    `<a href="#entry/${encodeURIComponent(e.slug)}"><div><strong>${e.title}</strong><div class="meta">${content.escapeText(e.type)}<i></i>${dateOf(e)}</div></div>${arrow}</a>`
+    `<a href="${entryLink(e)}"><div><strong>${e.title}</strong><div class="meta">${content.escapeText(e.type)}<i></i>${dateOf(e)}</div></div>${arrow}</a>`
   ).join('');
 }
 
@@ -303,7 +326,7 @@ document.querySelector('#shell').addEventListener('submit', e => {
   printLine('$ ' + text);
   function go(hash) {
     terminal.close();
-    location.hash = hash;
+    navigate(hash);
   }
   switch (verb) {
     case 'help': return printLine(helpText);
@@ -330,7 +353,7 @@ document.querySelector('#shell').addEventListener('submit', e => {
 document.addEventListener('keydown', event => {
   if (viewer.open || dialog.open || terminal.open || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
   const page = {'1':'journal','2':'archive','3':'about'}[event.key];
-  if (page) location.hash = page;
+  if (page) navigate(page);
   if (event.key === '~' || event.key === '`' || event.key === '/') {
     event.preventDefault();
     if (event.key === '/') showSearch();

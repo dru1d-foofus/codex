@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <base href="../../">
+  <title>Cylance Bypass Method — Dru1d’s Codex</title>
+  <link rel="canonical" href="https://codex.dru1d.ninja/posts/cylance-bypass-method/">
+  <meta name="description" content="During a penetration test, I had encountered some issues with Cylance PROTECT snagging a lot of my tooling (both public and private).">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Dru1d’s Codex">
+  <meta property="og:url" content="https://codex.dru1d.ninja/posts/cylance-bypass-method/">
+  <meta property="og:title" content="Cylance Bypass Method">
+  <meta property="og:description" content="During a penetration test, I had encountered some issues with Cylance PROTECT snagging a lot of my tooling (both public and private).">
+  <meta property="og:image" content="https://codex.dru1d.ninja/posts/cylance-bypass-method/preview.png?v=6e371f864d248403">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cylance Bypass Method — Dru1d’s Codex">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@_dru1d">
+  <meta name="twitter:title" content="Cylance Bypass Method">
+  <meta name="twitter:description" content="During a penetration test, I had encountered some issues with Cylance PROTECT snagging a lot of my tooling (both public and private).">
+  <meta name="twitter:image" content="https://codex.dru1d.ninja/posts/cylance-bypass-method/preview.png?v=6e371f864d248403">
+  <meta name="twitter:image:alt" content="Cylance Bypass Method — Dru1d’s Codex">
+  <meta name="theme-color" content="#10110f">
+  <link rel="icon" href="assets/seal.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="assets/purify.min.js"></script>
+  <script defer src="entries.js"></script>
+  <script defer src="posts.js"></script>
+  <script defer src="profile.js"></script>
+  <script defer src="content.js"></script>
+  <script defer src="assets/highlight.min.js"></script>
+  <script defer src="code-blocks.js"></script>
+  <script defer src="scribe.js"></script><script defer src="journal.js"></script>
+  <script type="application/json" id="post-paths">[["irec-sys","posts/irec-sys/"],["cylance-bypass-method","posts/cylance-bypass-method/"],["alpc-exploit","posts/alpc-exploit/"],["responder-img-src","posts/responder-img-src/"],["powershell-scratch-pad","posts/powershell-scratch-pad/"]]</script>
+</head>
+<body data-post="cylance-bypass-method">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="gilding" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="leaf">
+    <header>
+      <div class="masthead">
+        <span class="filigree" aria-hidden="true"><span>✧</span>✦<span>✧</span></span>
+        <a class="wordmark" href="#journal" aria-label="Dru1d’s Codex, journal"><span>D</span>ru1d’s Codex</a>
+        <span class="filigree" aria-hidden="true"><span>✧</span>✦<span>✧</span></span>
+      </div>
+      <nav aria-label="Main">
+        <a href="#journal" aria-keyshortcuts="1"><kbd>[1]</kbd> journal</a>
+        <a href="#archive" aria-keyshortcuts="2"><kbd>[2]</kbd> archive</a>
+        <a href="#about" aria-keyshortcuts="3"><kbd>[3]</kbd> about</a>
+        <button type="button" id="search-button" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="/"><kbd>[/]</kbd> search</button>
+        <button type="button" id="console-button" aria-haspopup="dialog" aria-controls="console" aria-keyshortcuts="`"><kbd>[~]</kbd> terminal</button>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <noscript>This journal uses JavaScript to display its entries. You can also visit <a href="https://blog.dru1d.ninja/">my original blog</a>.</noscript>
+    </main>
+    <footer id="site-footer"></footer>
+  </div>
+  <dialog id="search-dialog" aria-labelledby="search-heading">
+    <div class="search-panel">
+      <div class="heading">
+        <h2 id="search-heading">Search the Codex</h2>
+        <button type="button" id="close-search" aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M4 20L20 4"/></svg></button>
+      </div>
+      <input id="query" type="search" aria-label="Search entries" placeholder="Search by title, topic or year…" autofocus>
+      <p class="status" role="status"></p>
+      <div class="results"></div>
+    </div>
+  </dialog>
+  <dialog id="image-viewer" aria-label="Post image">
+    <div class="image-tools">
+      <span id="image-size"></span>
+      <a id="image-link" target="_blank" rel="noopener noreferrer" hidden>Link ↗</a>
+      <button type="button" id="image-zoom">100%</button>
+      <button type="button" id="image-close" aria-label="Close image" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M4 20L20 4"/></svg>
+      </button>
+    </div>
+    <div id="image-stage" tabindex="0" role="region" aria-label="Image viewport">
+      <img id="image-full" alt="">
+    </div>
+    <p id="image-caption"></p>
+  </dialog>
+  <dialog id="console" aria-label="Codex terminal">
+    <div class="terminal-panel">
+      <div class="heading"><span>~/codex</span><button type="button" aria-label="Close terminal" id="close-console">[x]</button></div>
+      <div id="history" role="log"></div>
+      <form id="shell" autocomplete="off">
+        <label for="cmd">dru1d@codex:~$</label>
+        <input type="text" id="cmd" aria-label="Command" spellcheck="false" autocapitalize="off" autofocus>
+      </form>
+    </div>
+  </dialog>
+
+</body>
+</html>
+
+
