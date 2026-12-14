@@ -326,3 +326,47 @@ dialog::backdrop{background:#060605bc}
 #image-caption{width:0;min-width:100%;text-align:center;color:var(--paper);padding:10px 14px;max-height:72px;overflow:auto;overflow-wrap:anywhere;border-top:1px solid var(--rule)}
 #image-caption:empty{display:none}
 @media(max-width:480px){#image-viewer{font-size:12px}.image-tools{gap:2px}}
+
+/* Paired source listings share vertical scroll and keep independent horizontal scroll. */
+.original [data-comparison]{clear:both;container-type:inline-size;max-width:100%;min-width:0;margin:1.35em 0;border:1px solid #5c5031;border-radius:3px;background:#0b110f;color:#e5e1c9;font:14px/1.6 var(--mono);direction:ltr;text-align:left}
+.diff-bar{display:flex;align-items:center;justify-content:center;min-height:44px;border-bottom:1px solid #4d4931;background:#141a15;font:13px/1.4 var(--mono);color:var(--gold)}
+.original .diff-bar button{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:0 10px;color:var(--muted);background:none;font:inherit;border:0;border-radius:0}
+.diff-bar .copy-code:first-child{margin-right:auto}
+.diff-bar .copy-code:last-child{margin-left:auto}
+.original .diff-bar button:is(:hover,:focus-visible){color:var(--ivory);background:#233326}
+.original .diff-bar button[aria-pressed=true]{color:var(--ivory);box-shadow:inset 0 -2px var(--gold)}
+.original .diff-bar .copy-code{color:var(--green)}
+.diff-bar button:nth-child(2) span{color:#ff9980;margin-left:.5ch}
+.diff-bar button:nth-child(4) span{color:#b2dc98;margin-left:.5ch}
+.diff-split{--diff-height:65dvh;position:relative;display:grid;grid-template-columns:var(--before,50%) minmax(0,1fr);overflow:auto;max-height:var(--diff-height);overscroll-behavior-x:contain}
+.original .diff-pane{grid-row:1;grid-column:1;margin:0;min-width:0;min-height:44px;padding:10px 0;background:none;color:inherit;font:inherit;white-space:pre;tab-size:4;overflow-x:auto;overflow-y:hidden}
+.diff-pane:nth-child(2){grid-column:2}
+.diff-pane .hljs{display:block;min-width:100%;width:max-content}
+.diff-row{display:block;min-height:1.65em;line-height:1.65;padding-right:1em}
+.diff-row::before{display:inline-block;position:sticky;left:0;z-index:1;min-width:5.5ch;padding:0 1ch;text-align:right;content:attr(data-line) "   ";background:#0b110f;color:#999989;user-select:none}
+.diff-row.removed,.diff-row.removed::before{background:#3a201c}
+.diff-row.added,.diff-row.added::before{background:#193425}
+.diff-row.removed::before{content:attr(data-line) " − ";color:#ff9980}
+.diff-row.added::before{content:attr(data-line) " + ";color:#b2dc98}
+.diff-gap{background:repeating-linear-gradient(-45deg,#161d18 0 1px,transparent 1px 6px)}
+.diff-gap::before{content:none}
+.diff-divider{grid-area:1/1/2/-1;position:sticky;align-self:start;top:0;margin-left:clamp(0px,calc(var(--before) - 12px),100% - 24px);height:100%;max-height:var(--diff-height);width:24px;display:grid;place-items:center;touch-action:none;cursor:col-resize;user-select:none;z-index:2}
+.diff-divider::before{content:"";position:absolute;height:100%;width:1px;background:var(--gold)}
+.diff-divider span{position:relative;display:grid;place-items:center;width:24px;height:36px;border:1px solid var(--gold);border-radius:4px;background:#241e13;color:#ffd78e;font-size:17px}
+.diff-divider:is(:hover,:focus-visible) span{background:var(--gold);color:var(--base)}
+.diff-divider:focus-visible{outline-offset:-2px}
+.diff-split:has(.diff-pane[hidden]) .diff-gap{display:none}
+.diff-split:has(.diff-pane[hidden]) .diff-divider:not(:focus-visible,:hover){opacity:0}
+[data-comparison] textarea{width:100%;background:var(--base);color:var(--ivory);font:inherit}
+.diff-bar button:focus-visible,.diff-pane:focus-visible{outline-offset:-3px}
+@container (max-width:510px){
+  .diff-bar button span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .diff-bar .copied svg{display:none}
+  .diff-bar .copied::after{content:"✓";font-size:17px}
+  .original .diff-bar button{padding:0 6px;font-size:12px}
+  .diff-bar .copy-code{width:36px}
+  .diff-pane .hljs{font-size:12px}
+  .diff-row::before{min-width:0;padding:0 .5ch;content:"  "}
+  .diff-row.added::before{content:"+ "}
+  .diff-row.removed::before{content:"− "}
+}
